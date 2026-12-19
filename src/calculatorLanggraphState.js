@@ -5,14 +5,13 @@ import { ChatOpenAI } from "@langchain/openai";
 import { tool } from "@langchain/core/tools";
 import * as z from "zod";
 
-import { HumanMessage } from "@langchain/core/messages"
+import { HumanMessage } from "@langchain/core/messages";
 
 import { inspect } from "node:util";
 
 import {
   StateSchema,
   MessagesValue,
-  ReducedValue,
   StateGraph,
   START,
   END
@@ -67,12 +66,12 @@ model = model.bindTools([add, sub, mult, div]);
 
 const State = new StateSchema({
   messages: MessagesValue
-})
+});
 
 const llmCall = async (state) => {
   return {
     messages: [await model.invoke(state.messages)]
-  }
+  };
 };
 
 const graph = new StateGraph(State)
@@ -88,10 +87,10 @@ const invocation = await graph.invoke({
 console.log(inspect(invocation, { colors: true, depth: null}));
 
 for (const message of invocation.messages) {
-  console.log('-----------------------')
-  console.log(`type: ${message.type}`)
-  console.log(`content: ${message.content}`)
+  console.log('-----------------------');
+  console.log(`type: ${message.type}`);
+  console.log(`content: ${message.content}`);
   if (message.tool_calls?.length) {
-    console.log(`toolCalls: ${inspect(message.tool_calls, { colors: true })}`)
+    console.log(`toolCalls: ${inspect(message.tool_calls, { colors: true })}`);
   }
 }

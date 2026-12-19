@@ -18,13 +18,20 @@
   "type": "module",
   "main": "index.js",
   "scripts": {
-    "lint": "echo 'npm lint'",
+    "lint": "eslint . --max-warnings 0",
     "test": "echo 'npm test'",
     "build": "echo 'npm build'"
   },
   "dependencies": {
+    "@eslint/js": "^10.0.1",
     "@langchain/langgraph": "^1.8.1",
     "@langchain/openai": "^1.9.0",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "uuid": "^14.0.3",
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@stylistic/eslint-plugin": "^6.1.0"
   }
 }
