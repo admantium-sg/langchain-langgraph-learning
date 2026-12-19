@@ -1,0 +1,28 @@
+{
+  "name": "langchain-langgraph-learning",
+  "version": "0.0.1",
+  "description": "Manual coding of langchain workflows",
+  "keywords": [
+    "langchain"
+  ],
+  "homepage": "https://github.com/admantium-sg/langchain-langgraph-learning#readme",
+  "bugs": {
+    "url": "https://github.com/admantium-sg/langchain-langgraph-learning/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/admantium-sg/langchain-langgraph-learning.git"
+  },
+  "license": "ISC",
+  "author": "devcon",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "lint": "echo 'npm lint'",
+    "test": "echo 'npm test'",
+    "build": "echo 'npm build'"
+  },
+  "dependencies": {
+    "@langchain/langgraph": "^1.8.1"
+  }
+}
