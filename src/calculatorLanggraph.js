@@ -14,5 +14,42 @@ const model = new ChatOpenAI({
   }
 });
 
+const add = tool(({i, j}) => i + j, {
+  name: add,
+  description: "add two numbers",
+  schema: z.object({
+    i: z.number(),
+    j: z.number()
+  })
+});
+
+const sub = tool(({i, j}) => i - j, {
+  name: sub,
+  description: "sub two numbers",
+  schema: z.object({
+    i: z.number(),
+    j: z.number()
+  })
+});
+
+const mult = tool(({i, j}) => i * j, {
+  name: mult,
+  description: "mult two numbers",
+  schema: z.object({
+    i: z.number(),
+    j: z.number()
+  })
+});
+
+const div = tool(({i, j}) => i / j, {
+  name: div,
+  description: "div two numbers",
+  schema: z.object({
+    i: z.number(),
+    j: z.number()
+  })
+});
+
+
 const completion = await model.invoke("Hi");
 console.log(completion)
