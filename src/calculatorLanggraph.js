@@ -53,4 +53,4 @@ let model = new ChatOpenAI({
 model = model.bindTools([add, sub, mult, div]);
 
 const mathTask = await model.invoke("Whats 42*2? Whats 21+21?");
-console.log(mathTask)
+console.log(mathTask);
