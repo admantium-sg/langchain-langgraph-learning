@@ -1,0 +1,80 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Compute next version
+        id: version
+        run: |
+          set -euo pipefail
+          latest=$(git tag --sort=-version:refname | head -n 1)
+          if [ -n "$latest" ]; then since="${latest}..HEAD"; else since="HEAD"; fi
+          subjects=$(git log "$since" --pretty=%s)
+          bodies=$(git log "$since" --pretty=%b)
+
+          breaking=$(echo "$subjects" | grep -E '^[a-z]+(\([^)]*\))?!:' || true)
+          if [ -z "$breaking" ]; then
+            breaking=$(echo "$bodies" | grep -E 'BREAKING CHANGE' || true)
+          fi
+          feat=$(echo "$subjects" | grep -E '^feat(\([^)]*\))?:' || true)
+          fix=$(echo "$subjects" | grep -E '^fix(\([^)]*\))?:' || true)
+
+          if [ -n "$latest" ]; then
+            v="${latest#v}"
+            IFS=. read -r major minor patch <<< "$v"
+          else
+            major=0; minor=0; patch=0
+          fi
+
+          if [ -n "$breaking" ]; then
+            major=$((major + 1)); minor=0; patch=0
+          elif [ -n "$feat" ]; then
+            minor=$((minor + 1)); patch=0
+          elif [ -n "$fix" ]; then
+            patch=$((patch + 1))
+          else
+            echo "No releasable conventional commits since ${latest:-start of history} — skipping release"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          new="$major.$minor.$patch"
+          echo "release=true" >> "$GITHUB_OUTPUT"
+          echo "tag=v$new" >> "$GITHUB_OUTPUT"
+          echo "Releasing v$new"
+
+      - name: Build
+        if: steps.version.outputs.release == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          tag="${{ steps.version.outputs.tag }}"
+          git archive --format=zip \
+            --prefix="langchain-langgraph-learning-${tag}/" \
+            --output "dist/langchain-langgraph-learning-${tag}.zip" HEAD
+          ls -la dist/
+
+      - name: Publish release
+        if: steps.version.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="${{ steps.version.outputs.tag }}"
+          gh release create "$tag" \
+            --title "Release $tag" \
+            --generate-notes \
+            "dist/langchain-langgraph-learning-${tag}.zip"
