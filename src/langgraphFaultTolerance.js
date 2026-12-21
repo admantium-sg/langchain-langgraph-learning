@@ -72,8 +72,8 @@ try {
     checkpointDef
   );
 } catch (error) {
-  console.log(error)
+  log(error);
 }
 
 const invocation = await workflow.getState(checkpointDef);
-log(invocation)
+log(invocation);
