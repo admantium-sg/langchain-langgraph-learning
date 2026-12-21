@@ -12,11 +12,7 @@ import { v4 as uuidv4 } from 'uuid';
 
 import { HumanMessage, AIMessage } from "@langchain/core/messages";
 
-import { inspect } from "node:util";
-
-const log = (msg) => {
-  console.log(inspect(msg, {color: true, depth: null}));
-};
+import { log } from 'utils.js';
 
 const Checkpointer = new MemorySaver();
 
@@ -77,3 +73,4 @@ try {
 
 const invocation = await workflow.getState(checkpointDef);
 log(invocation);
+
