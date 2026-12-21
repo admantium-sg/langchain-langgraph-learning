@@ -43,5 +43,24 @@
   - Filter checkpoints, e.g. `history.find((cp) => cp.metadata.step === 2)`
   - List all threads `[await checkpointer.list({})]`
   - Update state with `graph.updateState()`
+- Process
+  - For checkpoint to be generated, an object `{ configurable: { thread_id: "uuid" }}` must be passed - with this object, the checkpoints and their data can be accessed object
 - Todo
   - [ ] Replay a graph with user interactions and LLM calls
+
+### Steps
+
+- Context
+  - Steps are units of execution inside a graph, processing nodes starting with the special node `__start__` and stopping with `__end__`
+  - Checkpoints are written at the end of each step, they persist the graph state that is governed by the nodes' output
+- Process
+  - step -1: A "non-step" that does not execute the graph, but forwards `invoke` input data to be processed in the next step. It produces an `input` checkpoint
+  - step 0: the genesis node `__start__` processes passed input, filtered by the input schema, and writes the state, produces a `loop` checkpoint
+  - step 1..?: All following nodes can return data that directly changes the internal state, which is governed by the state schema - plain fields of the channel are overwritten, fields with reducers accumulate or compute their state data
+    - take care: reducer fields with no initial value will be overwritten with the reducer's return value
+  - step ?: From the final node, the graph's last edge points to the special virtual node `END`, it finishes graph execution
+- Rules
+  - An input schema is only applied to data passed to `invoke`
+  - The output schema is applied to the internal state and filters what the graph returns
+  - The internal state schema can be updated by the return values of all intermediate nodes
+  
