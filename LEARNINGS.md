@@ -64,3 +64,28 @@
   - The output schema is applied to the internal state and filters what the graph returns
   - The internal state schema can be updated by the return values of all intermediate nodes
   
+### Fault Tolerance
+
+- Refs
+  - [Fault Tolerance](https://docs.langchain.com/oss/javascript/langgraph/fault-tolerance)
+- Context
+  - Node execution might result in errors, and the graph can not continue
+  - Several mechanisms help to ensure state persistency and/or continuation of graph execution
+- Concepts
+  - Retries: Automatic retries triggered by defined exceptions and with specific backoff settings
+  - Timouts: Absolute limit that a node might spend executing
+  - Error handling: Explicit behavior thats executed when retries are exhausted.
+  - Idempotency Key: A value external to a node execution, which provides reproducability across resumes and retries of failed node executions
+- Implementation
+  - Retry configuration with `reatryPolicy`
+
+  ```js
+  .addNode("callApi", callApi, {retryPolicy: {max_attempts: 3}})
+  ```
+
+  - Also exposes a `retryOn` property that holds a conditional function to check wether a retry should be made
+  - The `runtime` object keeps track of how often a retry was attempted, can be checked with `if ((runtime.executionInfo?.nodeAttempt ?? 1) > 1)`
+  - Timeouts are added with an object defining `runTimeout` and `idleTimeout`
+- Process
+  - Retry runs the entire node function again, failed runs are not persisted in the state, which ensured idempotency of the run
+  -
