@@ -7,7 +7,6 @@ import {
   END
 } from "@langchain/langgraph";
 
-import { inspect } from "node:util";
 import * as z from 'zod';
 
 const schemaDefinitions = {
@@ -58,4 +57,4 @@ const workflow = new StateGraph(
   .addEdge("c", "d")
   .addEdge("d", END);
 
-export { workflow, log };
+export { workflow };
