@@ -1,7 +1,7 @@
 import { test, expect } from "vitest";
 import { MemorySaver } from "@langchain/langgraph";
 
-import { workflow } from "./langgraphCustomState";
+import { workflow } from "./customState";
 
 import { v4 as uuidv4 } from 'uuid';
 
@@ -21,8 +21,8 @@ test("workflow", async () => {
     await Array.fromAsync(graph.getStateHistory(checkpointDef))
   ).toReversed();
 
-  console.log("index|step|source|next|state");
-  history.forEach((s, i) => console.log(i, s.metadata.step, s.metadata.source, s.next, s.values));
+  // console.log("index|step|source|next|state");
+  // history.forEach((s, i) => console.log(i, s.metadata.step, s.metadata.source, s.next, s.values));
 
   expect(history[0]).toBeDefined();
   expect(history[0].metadata?.step).toBe(-1);
