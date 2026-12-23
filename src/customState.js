@@ -10,10 +10,6 @@ import {
 import { inspect } from "node:util";
 import * as z from 'zod';
 
-const log = (msg) => {
-  console.log(inspect(msg, {color: true, depth: null}));
-};
-
 const schemaDefinitions = {
   step: z.number().default(0), //no reducer, holds most recent value
   cache: new UntrackedValue(
@@ -61,7 +57,5 @@ const workflow = new StateGraph(
   .addEdge("b", "c")
   .addEdge("c", "d")
   .addEdge("d", END);
-
-log(workflow);
 
 export { workflow, log };
