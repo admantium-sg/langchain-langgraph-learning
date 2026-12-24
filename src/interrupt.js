@@ -3,6 +3,7 @@ import {
   MessagesValue,
   StateGraph,
   interrupt,
+  isInterrupted,
   Command,
   START,
   END
@@ -25,20 +26,26 @@ const graph = new StateGraph(new StateSchema({ messages: MessagesValue }))
   .addNode("agent",  () => { 
     return {messages: [new AIMessage("Am I allowed to use a tool?")]};
   })
-  .addNode("agent2",  () => { 
+  .addNode("allow",  () => { 
     return {messages: [new AIMessage("Tool allowed, thanks. 42*2=84. exit")]};
   })
-  .addNode("interrupt", (state) => ({
-    answer: interrupt(
-      { question: "Allow tool call?"}, 
+  .addNode("cancel",  () => { 
+    return {messages: [new AIMessage("Tool disallowed. exit")]};
+  })
+  .addNode("interrupt", () => {
+    const isApproved = interrupt(
+      { question: "Allow tool call?", hello: "true "}, 
       { responseSchema: interruptSchema }
-    )
-  }))
+    );
+    return new Command({goto: isApproved.approved? "allow" : "cancel"});
+    },
+    { ends: ["allow", "cancel"] }
+  )
   .addEdge(START, "user")
   .addEdge("user", "agent")
   .addEdge("agent", "interrupt")
-  .addEdge("interrupt", "agent2")
-  .addConditionalEdges("agent2", async(state) => {
+  .addEdge("cancel", END)
+  .addConditionalEdges("allow", async(state) => {
     return /exit/i.test(state.messages.at(-1).content) ? END : "user";
   })
   .compile({checkpointer: new MemorySaver()});
@@ -47,17 +54,19 @@ const thread = uuidv4();
 
 const checkpoints = { configurable: { thread_id: thread }};
 
+for await (const [mode, chunk ] of await graph.stream(
+   {messages: []}, {...checkpoints, streamMode: ["updates"]})) {
+   if (mode === "updates") {
+    if (isInterrupted(chunk)) {
+      log(chunk);
+    }
+  }
+};
+
 await graph.invoke(
-  {messages: []},
+  new Command({resume: { approved: false, note: "Approved by operator"} }),
   checkpoints
 );
-
-const run2 = await graph.invoke(
-  new Command({resume: { approved: true, note: "Approved by operator"} }),
-  checkpoints
-);
-
-log(run2);
 
 const finalState = await graph.getState(checkpoints);
 log(finalState);
