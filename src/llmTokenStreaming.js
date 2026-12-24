@@ -46,4 +46,4 @@ for await (const [chunk, ] of await workflow.stream(
   if (chunk.content) {
     log(chunk.content + "/");
   }
-}
+};

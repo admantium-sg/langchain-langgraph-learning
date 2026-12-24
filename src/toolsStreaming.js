@@ -25,7 +25,7 @@ const State = new StateSchema({
 
 const checkpointDef = { configurable: {thread_id: "1"}};
 
-let arithmethics = tool(
+const arithmethics = tool(
   async function* ({o,i,j}) {
     switch (o) {
       case "+":
