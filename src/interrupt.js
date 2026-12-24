@@ -13,7 +13,10 @@ import { v4 as uuidv4 } from 'uuid';
 import { HumanMessage, AIMessage } from "@langchain/core/messages";
 import { MemorySaver } from "@langchain/langgraph";
 
+import * as z from 'zod';
 import { log } from './utils.js';
+
+const interruptSchema =  z.object({approved: z.boolean().default(false), note: z.string().default("")});
 
 const graph = new StateGraph(new StateSchema({ messages: MessagesValue }))
   .addNode("user",  () => { 
@@ -25,13 +28,12 @@ const graph = new StateGraph(new StateSchema({ messages: MessagesValue }))
   .addNode("agent2",  () => { 
     return {messages: [new AIMessage("Tool allowed, thanks. 42*2=84. exit")]};
   })
-  .addNode("interrupt", (state) => {
-    const question = state.messages.at(-1);
-    log(question);
-    const answer = interrupt("Allow tool call?");
-    log(answer);
-    return { answer };
-  })
+  .addNode("interrupt", (state) => ({
+    answer: interrupt(
+      { question: "Allow tool call?"}, 
+      { responseSchema: interruptSchema }
+    )
+  }))
   .addEdge(START, "user")
   .addEdge("user", "agent")
   .addEdge("agent", "interrupt")
@@ -51,7 +53,7 @@ await graph.invoke(
 );
 
 const run2 = await graph.invoke(
-  new Command({resume: true}),
+  new Command({resume: { approved: true, note: "Approved by operator"} }),
   checkpoints
 );
 
