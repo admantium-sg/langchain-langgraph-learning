@@ -20,30 +20,30 @@ const State = new StateSchema({
   topic: z.string().default("undefined")
 });
 
-const checkpointDef = { configurable: {thread_id: "1"}}
+const checkpointDef = { configurable: {thread_id: "1"}};
 
 const model = new ChatOpenRouter({
   baseUrl: BASE_URL,
   model: MODEL_ID,
   apiKey: getApiKey()
-})
+});
 
 const workflow = new StateGraph(State)
-  .addNode("user", async (state) => {})
+  .addNode("user", async () => ({}))
   .addNode("agent", async (state) => {
-    const answer = await model.invoke(state.messages)
-    return { messages: [answer] }
+    const answer = await model.invoke(state.messages);
+    return { messages: [answer] };
   })
   .addEdge(START, "user")
   .addEdge("user", "agent")
   .addEdge("agent", END)
-  .compile({Checkpointer})
+  .compile({Checkpointer});
 
-for await (const [chunk, metadata] of await workflow.stream(
+for await (const [chunk, ] of await workflow.stream(
   { messages: ["What is LangGraph"], topic: "LangGraph"},
   { ...checkpointDef, streamMode: "messages"}
 )) {
   if (chunk.content) {
-    log(chunk.content + "/")
+    log(chunk.content + "/");
   }
 }

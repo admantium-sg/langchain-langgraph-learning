@@ -23,7 +23,7 @@ const State = new StateSchema({
   topic: z.string().default("undefined")
 });
 
-const checkpointDef = { configurable: {thread_id: "1"}}
+const checkpointDef = { configurable: {thread_id: "1"}};
 
 let arithmethics = tool(
   async function* ({o,i,j}) {
@@ -56,10 +56,10 @@ const model = new ChatOpenRouter({
 }).bindTools([arithmethics]);
 
 const workflow = new StateGraph(State)
-  .addNode("user", async (state) => ({}))
+  .addNode("user", async () => ({}))
   .addNode("agent", async (state) => {
-    const answer = await model.invoke(state.messages)
-    return { messages: [answer] }
+    const answer = await model.invoke(state.messages);
+    return { messages: [answer] };
   })
   .addNode("tools", new ToolNode([arithmethics]))
   .addEdge(START, "user")
@@ -70,16 +70,16 @@ const workflow = new StateGraph(State)
     return nextNode;
   })
   .addEdge("tools", "agent")
-  .compile({checkpointer: Checkpointer})
+  .compile({checkpointer: Checkpointer});
 
 for await (const [mode, chunk ] of await workflow.stream(
   { messages: ["What is 42/2"], topic: "Math"},
   { ...checkpointDef, streamMode: ["updates", "tools"]}
 )) {
-  log(mode)
+  log(mode);
   if (mode === "tools") {
-    log(chunk.event)
-    if (chunk.input !== undefined) log(chunk.input)
-    if (chunk.data !== undefined) log(chunk.data)
+    log(chunk.event);
+    if (chunk.input !== undefined) log(chunk.input);
+    if (chunk.data !== undefined) log(chunk.data);
   }
 }
