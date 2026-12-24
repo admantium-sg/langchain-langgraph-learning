@@ -1,34 +1,50 @@
-import { tool } from "@langchain/core/tools";
-import { ChatOpenRouter } from "@langchain/openrouter";
 import {
   StateSchema,
   StateGraph,
   MessagesValue,
+  MemorySaver,
   START,
-  END,
+  END
 } from "@langchain/langgraph";
+
+import { tool } from "@langchain/core/tools";
 import { ToolNode } from "@langchain/langgraph/prebuilt";
+
+import { ChatOpenRouter } from "@langchain/openrouter";
+
 import * as z from "zod";
 
 import { MODEL_ID, BASE_URL, getApiKey, log } from "./utils.js";
 
-const arithmetics = tool(
-  async ({ operator, i, j }) => {
-    switch (operator) {
-      case "+": return `${i} + ${j} = ${i + j}`;
-      case "-": return `${i} - ${j} = ${i - j}`;
-      case "*": return `${i} * ${j} = ${i * j}`;
-      case "/": return j === 0 ? "Error: division by zero" : `${i} / ${j} = ${i / j}`;
-      default:  return `Error: unknown operator "${operator}"`;
+const Checkpointer = new MemorySaver();
+
+const State = new StateSchema({
+  messages: MessagesValue,
+  topic: z.string().default("undefined")
+});
+
+const checkpointDef = { configurable: {thread_id: "1"}};
+
+const arithmethics = tool(
+  async function* ({o,i,j}) {
+    switch (o) {
+      case "+":
+        yield { message: `${i}+${j}=` + (i+j)}; break;
+      case "-":
+        yield { message: `${i}+${j}=` + (i-j)}; break;
+      case "*":
+        yield { message: `${i}+${j}=` + (i*j)}; break;
+      case "/":
+        yield { message: `${i}+${j}=` + (i/j)}; break;
     }
   },
   {
-    name: "arithmetics",
-    description: "add/sub/mult/div two numbers. operator is one of + - * /",
+    name: "arithmethics",
+    description: "add/sub/mult/div two numbers. o is one of + - * /",
     schema: z.object({
-      operator: z.enum(["+", "-", "*", "/"]),
+      o: z.string(),
       i: z.number(),
-      j: z.number(),
+      j: z.number()
     }),
   }
 );
@@ -36,27 +52,34 @@ const arithmetics = tool(
 const model = new ChatOpenRouter({
   baseURL: BASE_URL,
   model: MODEL_ID,
-  apiKey: getApiKey(),
-}).bindTools([arithmetics]);
-
-const State = new StateSchema({ messages: MessagesValue });
+  apiKey: getApiKey()
+}).bindTools([arithmethics]);
 
 const workflow = new StateGraph(State)
+  .addNode("user", async () => ({}))
   .addNode("agent", async (state) => {
-    const reply = await model.invoke(state.messages);
-    return { messages: [reply] };
+    const answer = await model.invoke(state.messages);
+    return { messages: [answer] };
   })
-  .addNode("tools", new ToolNode([arithmetics]))
-  .addEdge(START, "agent")
-  .addConditionalEdges("agent", (state) =>
-    state.messages.at(-1).tool_calls?.length ? "tools" : END
-  )
+  .addNode("tools", new ToolNode([arithmethics]))
+  .addEdge(START, "user")
+  .addEdge("user", "agent")
+  .addConditionalEdges("agent", (state) => {
+    const msg = state.messages.at(-1);
+    const nextNode = msg.tool_calls?.length ? "tools" : END;
+    return nextNode;
+  })
   .addEdge("tools", "agent")
-  .compile();
+  .compile({checkpointer: Checkpointer});
 
-for await (const chunk of await workflow.stream(
-  { messages: ["What is 42/2?"] },
-  { streamMode: "tools" }
+for await (const [mode, chunk ] of await workflow.stream(
+  { messages: ["What is 42/2"], topic: "Math"},
+  { ...checkpointDef, streamMode: ["updates", "tools"]}
 )) {
-  log(chunk);
+  log(mode);
+  if (mode === "tools") {
+    log(chunk.event);
+    if (chunk.input !== undefined) log(chunk.input);
+    if (chunk.data !== undefined) log(chunk.data);
+  }
 }

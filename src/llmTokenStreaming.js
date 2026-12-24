@@ -29,7 +29,7 @@ const model = new ChatOpenRouter({
 });
 
 const workflow = new StateGraph(State)
-  .addNode("user", async () => {})
+  .addNode("user", async () => ({}))
   .addNode("agent", async (state) => {
     const answer = await model.invoke(state.messages);
     return { messages: [answer] };
