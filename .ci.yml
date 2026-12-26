@@ -1,4 +1,4 @@
-gate: gitlab
+gate: local
 git.repo: github.com/admantium-sg/langchain-langgraph-learning
 test_scripts:
   - scripts/test.sh
