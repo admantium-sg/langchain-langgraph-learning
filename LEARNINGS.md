@@ -70,8 +70,7 @@
 
   - When storing semantically, the embedding fields can be provided, only updating what's explicitly requested
 - Usage
-  - Enable both Checkpointer and MemoryStore as a `{ configurable: {thread_id: "1"}, context: { userId}}` to graph.invoke or graph.stream
-  -
+  - Enable both Checkpointer and MemoryStore by passing `{ configurable: {thread_id: "1"}, context: { userId} }` to graph.invoke or graph.stream
 
 ## Operations
 
@@ -133,7 +132,7 @@
   - [Streaming](https://docs.langchain.com/oss/javascript/langgraph/streaming)
 - Context
   - Executing a graph with `graph.stream(inputs, {streamMode: "updates"})` yields chunks of text
-  - There are 6 different stream modes
+  - There are 5 different stream modes
     - `values`: Full state after each step
     - `updates`: Only state updates after each step
     - `messages`: A tuple of LLM token and metadata
@@ -146,7 +145,7 @@
   - Tool
     - Stream Tool-Lifecycle events of `start`, `event`, `end` and `error`
   - Subgraphs
-    - Streams from subgraphs can be enabled by passing `graph.stream({}{subgraphs:true})`
+    - Streams from subgraphs can be enabled by passing `graph.stream({}, {subgraphs: true})`
 
 ### Interrupts
 
@@ -161,8 +160,8 @@
     - The current state is persisted in the `__interrupt__` field of the surfaced node
     - Graph waits indefinitely
     - The user response becomes the return value of the interrupt function
-    - To resume the graph, it must be passed a Command object with `{resume: true}`, and the input to `interrupt` become a value.
-    - provide a `responseSchema` to guard the responses
+    - To resume the graph, it must be passed a Command object with `{resume: true}`, and the input to `interrupt` becomes a value.
+    - Provide a `responseSchema` to guard the responses
 - Usage
   - Human in the loop: Encapsulate the `graph.stream` in a while loop, intercept updates with `isInterrupted(chunk), resume with user response, and stop when interrupt lengths are zero.
   - In an approval node, first "raise" interrupt, then use its return value to check and issue a command like `new Command({ goto: proceed })`
@@ -172,3 +171,18 @@
   - Keep interrupts in the same order
   - Only return serializable JSON values
   - Side effects before interrupt need to be idempotent
+
+## Workflows
+
+- Enrich LLM calls with harness-features
+  - Context: Define state to keep messages
+  - Tools: Add structured definition and executable functions that an LLM can invoke
+  - Loop: Enable an LLM to send messages repeatedly with a growing context to fulfill complex tasks
+  - Memory: Store facts and operations insights that provide a task-independent execution context
+  - Guardrails: Provide protection against harmful actions with permissions and allow lists
+- Prompt Chaining: Use conditional edges that test state and route forward to a prior node
+- Parallelization: From Start node, connect parallel running nodes, then collect results in an aggregator, which automatically waits until all inputs are delivered.
+- Router: Use `llm.withStructuredOutput`, then add a conditional edge to forward calls to the determined target.
+- Orchestrator: Dispatch multiple workloads to a named node with calling `Send`, effectively creating a work queue. Graph execution waits, superstep resolution becomes the unit of synchronization for all of these dispatches to be finished.
+- Evaluator Optimizer: LLM results are checked by another LLM or Human, and redone when quality criteria threshold do not hold.
+- Agents: Define toolset and guidelines for an autonomous workflow that completes a given task
